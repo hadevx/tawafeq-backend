@@ -10,11 +10,13 @@ const { errorHandler, notFound } = require("./middleware/errorHandler");
 const app = express();
 const port = Number(process.env.PORT || 3000);
 
-// CORS configuration
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
-  : "*";
+const allowedOrigins = "*";
 
+app.use(
+  cors({
+    origin: allowedOrigins,
+  }),
+);
 // MongoDB connection cache
 let connectionPromise = null;
 
