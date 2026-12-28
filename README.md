@@ -1,0 +1,49 @@
+# Tawafeq backend
+
+Node.js, Express, and MongoDB API for the anonymous message wall.
+
+## Setup
+
+1. Install Node.js 20.19.0 or newer and start a MongoDB instance.
+2. From this directory, install dependencies:
+
+   ```sh
+   npm install
+   ```
+
+3. Copy `.env.example` to `.env`, then set `MONGODB_URI` and a long random
+   `ADMIN_API_KEY`.
+4. Start the API:
+
+   ```sh
+   npm run dev
+   ```
+
+The API listens on port `3000` by default. Set `CORS_ORIGIN` to a
+comma-separated list of deployed frontend origins. When it is empty, the API
+allows requests from any origin; CORS is not an authorization mechanism.
+
+## Endpoints
+
+- `GET /api/health` — API and database connection status.
+- `GET /api/posts?q=search&limit=100` — newest posts, optionally searched by
+  message text.
+- `POST /api/posts` — publish `{ "text": "...", "name": "optional" }`.
+  Messages are limited to 3–1000 characters, names to 30 characters, and
+  contact details are rejected. Anonymous publishing is limited to 10 requests
+  per minute per client IP.
+- `POST /api/posts/:id/reports` — report a post; limited to 20 requests per
+  minute per client IP.
+- `GET /api/admin/reports` — view reported posts.
+- `DELETE /api/admin/posts/:id` — remove a post.
+
+Admin endpoints require the `x-admin-key` header matching `ADMIN_API_KEY`.
+Keep that key on a trusted server; do not embed it in frontend code.
+
+## Source structure
+
+- `src/routes/` maps HTTP paths and middleware to controller functions.
+- `src/controller/` contains the health, post, report, and admin endpoint handlers.
+- `src/middleware/` contains admin authorization and error handling.
+- `src/models/` defines the MongoDB models.
+- `src/utils/` contains shared input-validation helpers.

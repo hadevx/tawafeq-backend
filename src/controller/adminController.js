@@ -1,0 +1,50 @@
+const Post = require('../models/Post');
+const Report = require('../models/Report');
+const { isValidPostId } = require('../utils/validation');
+
+async function listReports(req, res, next) {
+  try {
+    const reports = await Report.find()
+      .sort({ lastReportedAt: -1 })
+      .populate('postId', 'text name createdAt')
+      .lean();
+
+    return res.json({
+      reports: reports
+        .filter((report) => report.postId)
+        .map((report) => ({
+          post: {
+            id: report.postId._id.toString(),
+            text: report.postId.text,
+            name: report.postId.name,
+            createdAt: report.postId.createdAt,
+          },
+          count: report.count,
+          lastReportedAt: report.lastReportedAt,
+        })),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function deletePost(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+
+    const post = await Post.findByIdAndDelete(id);
+    if (!post) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    await Report.deleteOne({ postId: post._id });
+    return res.status(204).end();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { deletePost, listReports };
