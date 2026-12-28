@@ -20,11 +20,13 @@ async function listPosts(req, res, next) {
       .lean();
 
     return res.json({
-      posts: posts.map(({ _id, text, name, createdAt }) => ({
+      posts: posts.map(({ _id, text, name, createdAt, likes, dislikes }) => ({
         id: _id.toString(),
         text,
         name,
         createdAt,
+        likes: likes ?? 0,
+        dislikes: dislikes ?? 0,
       })),
     });
   } catch (error) {
@@ -55,6 +57,8 @@ async function createPost(req, res, next) {
         text: post.text,
         name: post.name,
         createdAt: post.createdAt,
+        likes: post.likes,
+        dislikes: post.dislikes,
       },
     });
   } catch (error) {
@@ -86,4 +90,39 @@ async function reportPost(req, res, next) {
   }
 }
 
-module.exports = { createPost, listPosts, reportPost };
+async function reactToPost(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { type } = req.body || {};
+
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+    if (type !== 'like' && type !== 'dislike') {
+      return res.status(400).json({ error: 'invalid_reaction_type' });
+    }
+
+    const field = type === 'like' ? 'likes' : 'dislikes';
+    const post = await Post.findByIdAndUpdate(
+      id,
+      { $inc: { [field]: 1 } },
+      { new: true }
+    )
+      .select('likes dislikes')
+      .lean();
+
+    if (!post) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    return res.json({
+      status: 'reacted',
+      likes: post.likes,
+      dislikes: post.dislikes,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { createPost, listPosts, reactToPost, reportPost };

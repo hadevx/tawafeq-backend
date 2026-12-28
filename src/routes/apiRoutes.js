@@ -25,6 +25,7 @@ router.get('/health', healthController.getHealth);
 router.get('/posts', postController.listPosts);
 router.post('/posts', postCreationLimiter, postController.createPost);
 router.post('/posts/:id/reports', reportLimiter, postController.reportPost);
+router.post('/posts/:id/reactions', postController.reactToPost);
 router.get('/admin/reports', requireAdmin, adminController.listReports);
 router.delete('/admin/posts/:id', requireAdmin, adminController.deletePost);
 

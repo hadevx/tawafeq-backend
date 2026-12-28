@@ -34,6 +34,9 @@ allows requests from any origin; CORS is not an authorization mechanism.
   per minute per client IP.
 - `POST /api/posts/:id/reports` — report a post; limited to 20 requests per
   minute per client IP.
+- `POST /api/posts/:id/reactions` — increment a post's `likes` or `dislikes`
+  with `{ "type": "like" }` or `{ "type": "dislike" }`. Reactions are
+  anonymous, repeatable, and have no application-level rate limit.
 - `GET /api/admin/reports` — view reported posts.
 - `DELETE /api/admin/posts/:id` — remove a post.
 

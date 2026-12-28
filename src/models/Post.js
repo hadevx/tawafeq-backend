@@ -15,6 +15,16 @@ const postSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    likes: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    dislikes: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
   },
   { timestamps: true }
 );
