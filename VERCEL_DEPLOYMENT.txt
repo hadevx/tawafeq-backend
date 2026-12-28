@@ -1,0 +1,120 @@
+TAWAFEQ BACKEND - VERCEL DEPLOYMENT
+====================================
+
+This guide deploys the Express API in this backend folder as a Vercel project.
+Vercel detects the exported Express app in src/server.js; no vercel.json or
+custom build command is required.
+
+BEFORE YOU START
+----------------
+
+You need:
+- A GitHub, GitLab, or Bitbucket account with this project pushed to a repo.
+- A Vercel account.
+- A MongoDB Atlas database and its connection URI.
+
+The backend package requires Node.js 20.19.0 or newer. Vercel's selected Node
+runtime must meet that requirement.
+
+1. PREPARE MONGODB ATLAS
+------------------------
+
+1. Create a MongoDB Atlas cluster and a database user with a strong password.
+   Give the user access only to the Tawafeq database.
+2. In Atlas, open Network Access and allow connections from your deployment.
+   Vercel functions do not have a fixed outbound IP by default. For production,
+   use a Vercel static egress IP option if available on your plan. Otherwise,
+   Atlas may need an IP access-list entry of 0.0.0.0/0. This permits connections
+   from any IP, so use a strong database password and least-privilege database
+   user.
+3. Copy the Atlas connection URI. Replace its username, password, and database
+   name as needed. URL-encode special characters in the username or password.
+
+2. IMPORT THE BACKEND INTO VERCEL
+---------------------------------
+
+1. Push the project to your Git provider.
+2. In Vercel, choose Add New Project and import the repository.
+3. Set Root Directory to "backend". This is important because the frontend and
+   backend are in separate folders.
+4. Let Vercel detect the Express app. Keep the default build and output
+   settings; this backend does not need a separate build step.
+5. Before deploying, add the environment variables listed in Step 3.
+6. Deploy the project. The first deployment of a new Vercel project may be a
+   Production deployment, so configure Production variables before deploying.
+
+3. CONFIGURE ENVIRONMENT VARIABLES
+----------------------------------
+
+In the Vercel project, open Settings > Environment Variables and add:
+
+MONGODB_URI
+  The complete MongoDB Atlas connection URI.
+
+ADMIN_API_KEY
+  A long, randomly generated secret used by the moderation endpoints.
+
+CORS_ORIGIN
+  The exact origin of the deployed frontend, for example:
+  https://your-frontend.vercel.app
+  Do not add a trailing slash. If you have multiple allowed frontend origins,
+  separate them with commas.
+
+Add variables to the environments you will use (Production, Preview, and/or
+Development). Do not set PORT; Vercel manages the function runtime. Never put
+MONGODB_URI or ADMIN_API_KEY in frontend code or a VITE_ variable.
+
+After adding or changing environment variables, create a new deployment for
+the changes to take effect.
+
+4. VERIFY THE DEPLOYMENT
+------------------------
+
+Replace the example host with the domain shown in the Vercel project:
+
+PowerShell:
+
+  $base = "https://your-backend.vercel.app"
+  Invoke-RestMethod "$base/api/health"
+  Invoke-RestMethod "$base/api/posts"
+
+The health endpoint should return status "ok"; the posts endpoint should return
+a JSON object containing a "posts" array. The health request also verifies that
+the deployed function can connect to MongoDB.
+
+To check moderation access from a trusted terminal:
+
+  $headers = @{ "x-admin-key" = "<your ADMIN_API_KEY>" }
+  Invoke-RestMethod -Headers $headers "$base/api/admin/reports"
+
+Do not paste the admin key into a public frontend, screenshots, logs, or source
+control. If a request fails, check the Vercel deployment's Runtime Logs and
+confirm the environment variables and Atlas Network Access settings.
+
+5. CONNECT A SEPARATE FRONTEND
+------------------------------
+
+If the frontend is deployed at a different origin, configure its API base URL
+to use the backend deployment's /api URL and set CORS_ORIGIN on this backend to
+the frontend's exact origin. Redeploy the frontend after changing its
+build-time API URL.
+
+LOCAL TESTING WITH VERCEL CLI (OPTIONAL)
+----------------------------------------
+
+From the backend folder, link the project and run Vercel's local development
+environment:
+
+  npx vercel@latest login
+  npx vercel@latest link
+  npx vercel@latest env pull
+  npx vercel@latest dev
+
+Alternatively, deploy a preview from the backend folder with:
+
+  npx vercel@latest deploy
+
+Official references:
+  https://vercel.com/docs/frameworks/backend/express
+  https://vercel.com/docs/environment-variables
+  https://www.mongodb.com/docs/atlas/security/ip-access-list/

@@ -40,6 +40,9 @@ allows requests from any origin; CORS is not an authorization mechanism.
 Admin endpoints require the `x-admin-key` header matching `ADMIN_API_KEY`.
 Keep that key on a trusted server; do not embed it in frontend code.
 
+For deployment to Vercel, follow the step-by-step guide in
+[VERCEL_DEPLOYMENT.txt](./VERCEL_DEPLOYMENT.txt).
+
 ## Source structure
 
 - `src/routes/` maps HTTP paths and middleware to controller functions.
