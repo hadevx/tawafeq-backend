@@ -39,6 +39,7 @@ router.post('/posts/:id/comments', commentLimiter, postController.createComment)
 router.get('/admin/reports', requireAdmin, adminController.listReports);
 router.delete('/admin/posts/:id', requireAdmin, adminController.deletePost);
 router.put('/admin/posts/:id/pin', requireAdmin, adminController.updatePostPin);
+router.put('/admin/posts/:id/verification', requireAdmin, adminController.updatePostVerification);
 router.delete('/admin/comments/:id', requireAdmin, adminController.deleteComment);
 router.put('/admin/posts/:id/avatar', requireAdmin, adminController.updatePostAvatar);
 

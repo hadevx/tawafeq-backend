@@ -34,7 +34,7 @@ async function listPosts(req, res, next) {
     );
 
     return res.json({
-      posts: posts.map(({ _id, text, name, avatarId, createdAt, likes, dislikes, avatarStyle, isPinned }) => ({
+      posts: posts.map(({ _id, text, name, avatarId, createdAt, likes, dislikes, avatarStyle, isPinned, isVerified }) => ({
         id: _id.toString(),
         text,
         name,
@@ -45,6 +45,7 @@ async function listPosts(req, res, next) {
         commentCount: commentCountByPostId.get(_id.toString()) || 0,
         avatarStyle: avatarStyle || 'default',
         isPinned: isPinned || false,
+        isVerified: isVerified || false,
       })),
     });
   } catch (error) {
@@ -84,6 +85,7 @@ async function createPost(req, res, next) {
         dislikes: post.dislikes,
         avatarStyle: post.avatarStyle,
         isPinned: post.isPinned || false,
+        isVerified: post.isVerified || false,
       },
     });
   } catch (error) {
@@ -116,6 +118,7 @@ async function getPost(req, res, next) {
         commentCount,
         avatarStyle: post.avatarStyle || 'default',
         isPinned: post.isPinned || false,
+        isVerified: post.isVerified || false,
       },
     });
   } catch (error) {

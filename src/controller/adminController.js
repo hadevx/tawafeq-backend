@@ -125,4 +125,40 @@ async function updatePostPin(req, res, next) {
   }
 }
 
-module.exports = { deleteComment, deletePost, listReports, updatePostAvatar, updatePostPin };
+async function updatePostVerification(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { isVerified } = req.body || {};
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+    if (typeof isVerified !== 'boolean') {
+      return res.status(400).json({ error: 'invalid_verification_state' });
+    }
+
+    const post = await Post.findByIdAndUpdate(
+      id,
+      { $set: { isVerified } },
+      { new: true, runValidators: true }
+    )
+      .select('isVerified')
+      .lean();
+
+    if (!post) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    return res.json({ isVerified: post.isVerified });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = {
+  deleteComment,
+  deletePost,
+  listReports,
+  updatePostAvatar,
+  updatePostPin,
+  updatePostVerification,
+};
