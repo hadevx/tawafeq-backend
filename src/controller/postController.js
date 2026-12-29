@@ -7,6 +7,10 @@ const {
   isValidPostId,
 } = require('../utils/validation');
 
+const validAvatarIds = new Set([
+  '', '1', '2', '3', '4', '5', '6', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18',
+]);
+
 async function listPosts(req, res, next) {
   try {
     const search = typeof req.query.q === 'string' ? req.query.q.trim() : '';
@@ -30,10 +34,11 @@ async function listPosts(req, res, next) {
     );
 
     return res.json({
-      posts: posts.map(({ _id, text, name, createdAt, likes, dislikes, avatarStyle }) => ({
+      posts: posts.map(({ _id, text, name, avatarId, createdAt, likes, dislikes, avatarStyle }) => ({
         id: _id.toString(),
         text,
         name,
+        avatarId: avatarId || '',
         createdAt,
         likes: likes ?? 0,
         dislikes: dislikes ?? 0,
@@ -51,9 +56,13 @@ async function createPost(req, res, next) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const avatarId = typeof body.avatarId === 'string' ? body.avatarId : '';
 
     if (text.length < 3 || text.length > 1000) {
       return res.status(400).json({ error: 'text_must_be_3_to_1000_characters' });
+    }
+    if (!validAvatarIds.has(avatarId)) {
+      return res.status(400).json({ error: 'invalid_avatar_id' });
     }
     if (name.length > 30) {
       return res.status(400).json({ error: 'name_must_be_30_characters_or_less' });
@@ -62,12 +71,13 @@ async function createPost(req, res, next) {
       return res.status(400).json({ error: 'contact_details_not_allowed' });
     }
 
-    const post = await Post.create({ text, name });
+    const post = await Post.create({ text, name, avatarId });
     return res.status(201).json({
       post: {
         id: post.id,
         text: post.text,
         name: post.name,
+        avatarId: post.avatarId || '',
         createdAt: post.createdAt,
         likes: post.likes,
         dislikes: post.dislikes,
@@ -97,6 +107,7 @@ async function getPost(req, res, next) {
         id: post._id.toString(),
         text: post.text,
         name: post.name,
+        avatarId: post.avatarId || '',
         createdAt: post.createdAt,
         likes: post.likes ?? 0,
         dislikes: post.dislikes ?? 0,
@@ -188,7 +199,7 @@ async function listComments(req, res, next) {
       : 0;
     const [comments, total] = await Promise.all([
       Comment.find({ postId: id })
-        .sort({ createdAt: 1, _id: 1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(offset)
         .limit(limit)
         .lean(),
@@ -196,10 +207,11 @@ async function listComments(req, res, next) {
     ]);
 
     return res.json({
-      comments: comments.map(({ _id, text, name, createdAt }) => ({
+      comments: comments.map(({ _id, text, name, avatarId, createdAt }) => ({
         id: _id.toString(),
         text,
         name,
+        avatarId: avatarId || '',
         createdAt,
       })),
       total,
@@ -216,12 +228,16 @@ async function createComment(req, res, next) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const avatarId = typeof body.avatarId === 'string' ? body.avatarId : '';
 
     if (!isValidPostId(id)) {
       return res.status(400).json({ error: 'invalid_post_id' });
     }
     if (text.length < 3 || text.length > 500) {
       return res.status(400).json({ error: 'comment_text_must_be_3_to_500_characters' });
+    }
+    if (!validAvatarIds.has(avatarId)) {
+      return res.status(400).json({ error: 'invalid_avatar_id' });
     }
     if (name.length > 30) {
       return res.status(400).json({ error: 'name_must_be_30_characters_or_less' });
@@ -235,12 +251,13 @@ async function createComment(req, res, next) {
       return res.status(404).json({ error: 'post_not_found' });
     }
 
-    const comment = await Comment.create({ postId: id, text, name });
+    const comment = await Comment.create({ postId: id, text, name, avatarId });
     return res.status(201).json({
       comment: {
         id: comment.id,
         text: comment.text,
         name: comment.name,
+        avatarId: comment.avatarId || '',
         createdAt: comment.createdAt,
       },
     });

@@ -80,17 +80,17 @@ async function updatePostAvatar(req, res, next) {
 
     const post = await Post.findByIdAndUpdate(
       id,
-      { $set: { avatarStyle: style } },
+      { $set: { avatarStyle: style, avatarId: '' } },
       { new: true, runValidators: true }
     )
-      .select('avatarStyle')
+      .select('avatarStyle avatarId')
       .lean();
 
     if (!post) {
       return res.status(404).json({ error: 'post_not_found' });
     }
 
-    return res.json({ style: post.avatarStyle });
+    return res.json({ style: post.avatarStyle, avatarId: post.avatarId || '' });
   } catch (error) {
     return next(error);
   }
