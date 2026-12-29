@@ -20,7 +20,7 @@ async function listPosts(req, res, next) {
       : {};
 
     const posts = await Post.find(filter)
-      .sort({ createdAt: -1 })
+      .sort({ isPinned: -1, createdAt: -1 })
       .limit(limit)
       .lean();
     const commentCounts = posts.length
@@ -34,7 +34,7 @@ async function listPosts(req, res, next) {
     );
 
     return res.json({
-      posts: posts.map(({ _id, text, name, avatarId, createdAt, likes, dislikes, avatarStyle }) => ({
+      posts: posts.map(({ _id, text, name, avatarId, createdAt, likes, dislikes, avatarStyle, isPinned }) => ({
         id: _id.toString(),
         text,
         name,
@@ -44,6 +44,7 @@ async function listPosts(req, res, next) {
         dislikes: dislikes ?? 0,
         commentCount: commentCountByPostId.get(_id.toString()) || 0,
         avatarStyle: avatarStyle || 'default',
+        isPinned: isPinned || false,
       })),
     });
   } catch (error) {
@@ -82,6 +83,7 @@ async function createPost(req, res, next) {
         likes: post.likes,
         dislikes: post.dislikes,
         avatarStyle: post.avatarStyle,
+        isPinned: post.isPinned || false,
       },
     });
   } catch (error) {
@@ -113,6 +115,7 @@ async function getPost(req, res, next) {
         dislikes: post.dislikes ?? 0,
         commentCount,
         avatarStyle: post.avatarStyle || 'default',
+        isPinned: post.isPinned || false,
       },
     });
   } catch (error) {

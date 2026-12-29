@@ -96,4 +96,33 @@ async function updatePostAvatar(req, res, next) {
   }
 }
 
-module.exports = { deleteComment, deletePost, listReports, updatePostAvatar };
+async function updatePostPin(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { isPinned } = req.body || {};
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+    if (typeof isPinned !== 'boolean') {
+      return res.status(400).json({ error: 'invalid_pin_state' });
+    }
+
+    const post = await Post.findByIdAndUpdate(
+      id,
+      { $set: { isPinned } },
+      { new: true, runValidators: true }
+    )
+      .select('isPinned')
+      .lean();
+
+    if (!post) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    return res.json({ isPinned: post.isPinned });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { deleteComment, deletePost, listReports, updatePostAvatar, updatePostPin };

@@ -25,6 +25,10 @@ const postSchema = new mongoose.Schema(
       enum: ['default', 'pa'],
       default: 'default',
     },
+    isPinned: {
+      type: Boolean,
+      default: false,
+    },
     likes: {
       type: Number,
       min: 0,
