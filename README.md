@@ -46,10 +46,8 @@ allows requests from any origin; CORS is not an authorization mechanism.
 - `GET /api/admin/reports` — view reported posts.
 - `DELETE /api/admin/posts/:id` — remove a post.
 - `DELETE /api/admin/comments/:id` — remove a comment.
-- `GET /api/settings/avatar` — get the site-wide avatar style (`image` or
-  `initial`).
-- `PUT /api/admin/settings/avatar` — change the site-wide avatar style with
-  `{ "style": "image" }` or `{ "style": "initial" }`.
+- `PUT /api/admin/posts/:id/avatar` — set one post's avatar to `{ "style": "pa" }`
+  or restore its default with `{ "style": "default" }`.
 
 Admin endpoints require the `x-admin-key` header matching `ADMIN_API_KEY`.
 Keep that key on a trusted server; do not embed it in frontend code.
@@ -60,7 +58,7 @@ For deployment to Vercel, follow the step-by-step guide in
 ## Source structure
 
 - `src/routes/` maps HTTP paths and middleware to controller functions.
-- `src/controller/` contains the health, post, report, settings, and admin endpoint handlers.
+- `src/controller/` contains the health, post, report, and admin endpoint handlers.
 - `src/middleware/` contains admin authorization and error handling.
 - `src/models/` defines the MongoDB models.
 - `src/utils/` contains shared input-validation helpers.

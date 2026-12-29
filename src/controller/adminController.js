@@ -67,4 +67,33 @@ async function deleteComment(req, res, next) {
   }
 }
 
-module.exports = { deleteComment, deletePost, listReports };
+async function updatePostAvatar(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { style } = req.body || {};
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+    if (style !== 'default' && style !== 'pa') {
+      return res.status(400).json({ error: 'invalid_avatar_style' });
+    }
+
+    const post = await Post.findByIdAndUpdate(
+      id,
+      { $set: { avatarStyle: style } },
+      { new: true, runValidators: true }
+    )
+      .select('avatarStyle')
+      .lean();
+
+    if (!post) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    return res.json({ style: post.avatarStyle });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { deleteComment, deletePost, listReports, updatePostAvatar };

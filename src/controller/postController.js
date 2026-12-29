@@ -30,7 +30,7 @@ async function listPosts(req, res, next) {
     );
 
     return res.json({
-      posts: posts.map(({ _id, text, name, createdAt, likes, dislikes }) => ({
+      posts: posts.map(({ _id, text, name, createdAt, likes, dislikes, avatarStyle }) => ({
         id: _id.toString(),
         text,
         name,
@@ -38,6 +38,7 @@ async function listPosts(req, res, next) {
         likes: likes ?? 0,
         dislikes: dislikes ?? 0,
         commentCount: commentCountByPostId.get(_id.toString()) || 0,
+        avatarStyle: avatarStyle || 'default',
       })),
     });
   } catch (error) {
@@ -70,6 +71,7 @@ async function createPost(req, res, next) {
         createdAt: post.createdAt,
         likes: post.likes,
         dislikes: post.dislikes,
+        avatarStyle: post.avatarStyle,
       },
     });
   } catch (error) {

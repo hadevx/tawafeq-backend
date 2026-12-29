@@ -15,6 +15,11 @@ const postSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    avatarStyle: {
+      type: String,
+      enum: ['default', 'pa'],
+      default: 'default',
+    },
     likes: {
       type: Number,
       min: 0,
