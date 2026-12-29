@@ -1,13 +1,32 @@
-const Counter = require('../models/Counter');
+const crypto = require('node:crypto');
+const AnonymousNumber = require('../models/AnonymousNumber');
+const Comment = require('../models/Comment');
+const Post = require('../models/Post');
 
 async function nextAnonymousNumber() {
-  const counter = await Counter.findOneAndUpdate(
-    { _id: 'anonymousNumber' },
-    { $inc: { value: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
-  ).lean();
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const number = crypto.randomInt(100000, 1000000);
+    const [reserved, existingPost, existingComment] = await Promise.all([
+      AnonymousNumber.exists({ _id: number }),
+      Post.exists({ anonymousNumber: number }),
+      Comment.exists({ anonymousNumber: number }),
+    ]);
 
-  return counter.value;
+    if (reserved || existingPost || existingComment) {
+      continue;
+    }
+
+    try {
+      await AnonymousNumber.create({ _id: number });
+      return number;
+    } catch (error) {
+      if (error.code !== 11000) {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error('unable_to_allocate_unique_anonymous_number');
 }
 
 async function ensureAnonymousNumbers(Model, documents) {
