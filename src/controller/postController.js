@@ -1,6 +1,7 @@
 const Post = require('../models/Post');
 const Report = require('../models/Report');
 const Comment = require('../models/Comment');
+const { ensureAnonymousNumbers, nextAnonymousNumber } = require('../utils/anonymousNumber');
 const {
   containsContactDetails,
   escapeRegex,
@@ -23,6 +24,7 @@ async function listPosts(req, res, next) {
       .sort({ isPinned: -1, createdAt: -1 })
       .limit(limit)
       .lean();
+    await ensureAnonymousNumbers(Post, posts);
     const commentCounts = posts.length
       ? await Comment.aggregate([
           { $match: { postId: { $in: posts.map((post) => post._id) } } },
@@ -34,11 +36,12 @@ async function listPosts(req, res, next) {
     );
 
     return res.json({
-      posts: posts.map(({ _id, text, name, avatarId, createdAt, likes, dislikes, avatarStyle, isPinned, isVerified, commentsClosed }) => ({
+      posts: posts.map(({ _id, text, name, avatarId, anonymousNumber, createdAt, likes, dislikes, avatarStyle, isPinned, isVerified, commentsClosed }) => ({
         id: _id.toString(),
         text,
         name,
         avatarId: avatarId || '',
+        anonymousNumber,
         createdAt,
         likes: likes ?? 0,
         dislikes: dislikes ?? 0,
@@ -74,13 +77,19 @@ async function createPost(req, res, next) {
       return res.status(400).json({ error: 'contact_details_not_allowed' });
     }
 
-    const post = await Post.create({ text, name, avatarId });
+    const post = await Post.create({
+      text,
+      name,
+      avatarId,
+      ...(name ? {} : { anonymousNumber: await nextAnonymousNumber() }),
+    });
     return res.status(201).json({
       post: {
         id: post.id,
         text: post.text,
         name: post.name,
         avatarId: post.avatarId || '',
+        anonymousNumber: post.anonymousNumber,
         createdAt: post.createdAt,
         likes: post.likes,
         dislikes: post.dislikes,
@@ -106,6 +115,7 @@ async function getPost(req, res, next) {
     if (!post) {
       return res.status(404).json({ error: 'post_not_found' });
     }
+    await ensureAnonymousNumbers(Post, [post]);
 
     const commentCount = await Comment.countDocuments({ postId: post._id });
     return res.json({
@@ -114,6 +124,7 @@ async function getPost(req, res, next) {
         text: post.text,
         name: post.name,
         avatarId: post.avatarId || '',
+        anonymousNumber: post.anonymousNumber,
         createdAt: post.createdAt,
         likes: post.likes ?? 0,
         dislikes: post.dislikes ?? 0,
@@ -214,13 +225,15 @@ async function listComments(req, res, next) {
         .lean(),
       Comment.countDocuments({ postId: id }),
     ]);
+    await ensureAnonymousNumbers(Comment, comments);
 
     return res.json({
-      comments: comments.map(({ _id, text, name, avatarId, createdAt }) => ({
+      comments: comments.map(({ _id, text, name, avatarId, anonymousNumber, createdAt }) => ({
         id: _id.toString(),
         text,
         name,
         avatarId: avatarId || '',
+        anonymousNumber,
         createdAt,
       })),
       total,
@@ -263,13 +276,20 @@ async function createComment(req, res, next) {
       return res.status(403).json({ error: 'comments_closed' });
     }
 
-    const comment = await Comment.create({ postId: id, text, name, avatarId });
+    const comment = await Comment.create({
+      postId: id,
+      text,
+      name,
+      avatarId,
+      ...(name ? {} : { anonymousNumber: await nextAnonymousNumber() }),
+    });
     return res.status(201).json({
       comment: {
         id: comment.id,
         text: comment.text,
         name: comment.name,
         avatarId: comment.avatarId || '',
+        anonymousNumber: comment.anonymousNumber,
         createdAt: comment.createdAt,
       },
     });
