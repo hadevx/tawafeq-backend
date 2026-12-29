@@ -1,5 +1,6 @@
 const Post = require('../models/Post');
 const Report = require('../models/Report');
+const Comment = require('../models/Comment');
 const { isValidPostId } = require('../utils/validation');
 
 async function listReports(req, res, next) {
@@ -41,6 +42,7 @@ async function deletePost(req, res, next) {
     }
 
     await Report.deleteOne({ postId: post._id });
+    await Comment.deleteMany({ postId: post._id });
     return res.status(204).end();
   } catch (error) {
     return next(error);

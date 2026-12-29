@@ -37,6 +37,12 @@ allows requests from any origin; CORS is not an authorization mechanism.
 - `POST /api/posts/:id/reactions` — increment a post's `likes` or `dislikes`
   with `{ "type": "like" }` or `{ "type": "dislike" }`. Reactions are
   anonymous, repeatable, and have no application-level rate limit.
+- `GET /api/posts/:id/comments?limit=20&offset=0` — list a post's comments in
+  chronological order, with pagination metadata.
+- `POST /api/posts/:id/comments` — add `{ "text": "...", "name": "optional" }`.
+  Comments are limited to 3–500 characters, names to 30 characters, and
+  contact details are rejected. Anonymous comments are limited to 10 requests
+  per minute per client IP.
 - `GET /api/admin/reports` — view reported posts.
 - `DELETE /api/admin/posts/:id` — remove a post.
 

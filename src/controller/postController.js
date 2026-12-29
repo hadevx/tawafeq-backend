@@ -1,5 +1,6 @@
 const Post = require('../models/Post');
 const Report = require('../models/Report');
+const Comment = require('../models/Comment');
 const {
   containsContactDetails,
   escapeRegex,
@@ -18,6 +19,15 @@ async function listPosts(req, res, next) {
       .sort({ createdAt: -1 })
       .limit(limit)
       .lean();
+    const commentCounts = posts.length
+      ? await Comment.aggregate([
+          { $match: { postId: { $in: posts.map((post) => post._id) } } },
+          { $group: { _id: '$postId', count: { $sum: 1 } } },
+        ])
+      : [];
+    const commentCountByPostId = new Map(
+      commentCounts.map(({ _id, count }) => [_id.toString(), count])
+    );
 
     return res.json({
       posts: posts.map(({ _id, text, name, createdAt, likes, dislikes }) => ({
@@ -27,6 +37,7 @@ async function listPosts(req, res, next) {
         createdAt,
         likes: likes ?? 0,
         dislikes: dislikes ?? 0,
+        commentCount: commentCountByPostId.get(_id.toString()) || 0,
       })),
     });
   } catch (error) {
@@ -125,4 +136,85 @@ async function reactToPost(req, res, next) {
   }
 }
 
-module.exports = { createPost, listPosts, reactToPost, reportPost };
+async function listComments(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+
+    const postExists = await Post.exists({ _id: id });
+    if (!postExists) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const requestedOffset = Number.parseInt(req.query.offset, 10);
+    const limit = Math.min(Math.max(requestedLimit || 20, 1), 100);
+    const offset = Number.isSafeInteger(requestedOffset)
+      ? Math.max(requestedOffset, 0)
+      : 0;
+    const [comments, total] = await Promise.all([
+      Comment.find({ postId: id })
+        .sort({ createdAt: 1, _id: 1 })
+        .skip(offset)
+        .limit(limit)
+        .lean(),
+      Comment.countDocuments({ postId: id }),
+    ]);
+
+    return res.json({
+      comments: comments.map(({ _id, text, name, createdAt }) => ({
+        id: _id.toString(),
+        text,
+        name,
+        createdAt,
+      })),
+      total,
+      hasMore: offset + comments.length < total,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function createComment(req, res, next) {
+  try {
+    const { id } = req.params;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+    if (text.length < 3 || text.length > 500) {
+      return res.status(400).json({ error: 'comment_text_must_be_3_to_500_characters' });
+    }
+    if (name.length > 30) {
+      return res.status(400).json({ error: 'name_must_be_30_characters_or_less' });
+    }
+    if (containsContactDetails(`${text} ${name}`)) {
+      return res.status(400).json({ error: 'contact_details_not_allowed' });
+    }
+
+    const postExists = await Post.exists({ _id: id });
+    if (!postExists) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    const comment = await Comment.create({ postId: id, text, name });
+    return res.status(201).json({
+      comment: {
+        id: comment.id,
+        text: comment.text,
+        name: comment.name,
+        createdAt: comment.createdAt,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { createComment, createPost, listComments, listPosts, reactToPost, reportPost };

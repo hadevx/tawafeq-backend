@@ -21,11 +21,20 @@ const reportLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const commentLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+});
+
 router.get('/health', healthController.getHealth);
 router.get('/posts', postController.listPosts);
 router.post('/posts', postCreationLimiter, postController.createPost);
 router.post('/posts/:id/reports', reportLimiter, postController.reportPost);
 router.post('/posts/:id/reactions', postController.reactToPost);
+router.get('/posts/:id/comments', postController.listComments);
+router.post('/posts/:id/comments', commentLimiter, postController.createComment);
 router.get('/admin/reports', requireAdmin, adminController.listReports);
 router.delete('/admin/posts/:id', requireAdmin, adminController.deletePost);
 
