@@ -32,7 +32,10 @@ async function nextAnonymousNumber() {
 async function ensureAnonymousNumbers(Model, documents) {
   await Promise.all(
     documents.map(async (document) => {
-      if (document.name || Number.isInteger(document.anonymousNumber)) {
+      if (
+        document.name ||
+        (Number.isInteger(document.anonymousNumber) && document.anonymousNumberRandomized)
+      ) {
         return;
       }
 
@@ -40,15 +43,12 @@ async function ensureAnonymousNumbers(Model, documents) {
       const updated = await Model.findOneAndUpdate(
         {
           _id: document._id,
-          $or: [
-            { anonymousNumber: { $exists: false } },
-            { anonymousNumber: null },
-          ],
+          anonymousNumberRandomized: { $ne: true },
         },
-        { $set: { anonymousNumber } },
+        { $set: { anonymousNumber, anonymousNumberRandomized: true } },
         { new: true }
       )
-        .select('anonymousNumber')
+        .select('anonymousNumber anonymousNumberRandomized')
         .lean();
 
       if (updated) {
@@ -57,9 +57,10 @@ async function ensureAnonymousNumbers(Model, documents) {
       }
 
       const persisted = await Model.findById(document._id)
-        .select('anonymousNumber')
+        .select('anonymousNumber anonymousNumberRandomized')
         .lean();
       document.anonymousNumber = persisted?.anonymousNumber;
+      document.anonymousNumberRandomized = persisted?.anonymousNumberRandomized;
     })
   );
 

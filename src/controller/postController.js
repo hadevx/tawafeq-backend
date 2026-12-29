@@ -81,7 +81,12 @@ async function createPost(req, res, next) {
       text,
       name,
       avatarId,
-      ...(name ? {} : { anonymousNumber: await nextAnonymousNumber() }),
+      ...(name
+        ? {}
+        : {
+            anonymousNumber: await nextAnonymousNumber(),
+            anonymousNumberRandomized: true,
+          }),
     });
     return res.status(201).json({
       post: {
@@ -281,7 +286,12 @@ async function createComment(req, res, next) {
       text,
       name,
       avatarId,
-      ...(name ? {} : { anonymousNumber: await nextAnonymousNumber() }),
+      ...(name
+        ? {}
+        : {
+            anonymousNumber: await nextAnonymousNumber(),
+            anonymousNumberRandomized: true,
+          }),
     });
     return res.status(201).json({
       comment: {
