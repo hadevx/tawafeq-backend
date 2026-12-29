@@ -31,6 +31,7 @@ const commentLimiter = rateLimit({
 router.get('/health', healthController.getHealth);
 router.get('/posts', postController.listPosts);
 router.post('/posts', postCreationLimiter, postController.createPost);
+router.get('/posts/:id', postController.getPost);
 router.post('/posts/:id/reports', reportLimiter, postController.reportPost);
 router.post('/posts/:id/reactions', postController.reactToPost);
 router.get('/posts/:id/comments', postController.listComments);

@@ -79,6 +79,36 @@ async function createPost(req, res, next) {
   }
 }
 
+async function getPost(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+
+    const post = await Post.findById(id).lean();
+    if (!post) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    const commentCount = await Comment.countDocuments({ postId: post._id });
+    return res.json({
+      post: {
+        id: post._id.toString(),
+        text: post.text,
+        name: post.name,
+        createdAt: post.createdAt,
+        likes: post.likes ?? 0,
+        dislikes: post.dislikes ?? 0,
+        commentCount,
+        avatarStyle: post.avatarStyle || 'default',
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function reportPost(req, res, next) {
   try {
     const { id } = req.params;
@@ -219,4 +249,4 @@ async function createComment(req, res, next) {
   }
 }
 
-module.exports = { createComment, createPost, listComments, listPosts, reactToPost, reportPost };
+module.exports = { createComment, createPost, getPost, listComments, listPosts, reactToPost, reportPost };
