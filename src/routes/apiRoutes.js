@@ -37,5 +37,6 @@ router.get('/posts/:id/comments', postController.listComments);
 router.post('/posts/:id/comments', commentLimiter, postController.createComment);
 router.get('/admin/reports', requireAdmin, adminController.listReports);
 router.delete('/admin/posts/:id', requireAdmin, adminController.deletePost);
+router.delete('/admin/comments/:id', requireAdmin, adminController.deleteComment);
 
 module.exports = router;

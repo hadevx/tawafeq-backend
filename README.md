@@ -45,6 +45,7 @@ allows requests from any origin; CORS is not an authorization mechanism.
   per minute per client IP.
 - `GET /api/admin/reports` — view reported posts.
 - `DELETE /api/admin/posts/:id` — remove a post.
+- `DELETE /api/admin/comments/:id` — remove a comment.
 
 Admin endpoints require the `x-admin-key` header matching `ADMIN_API_KEY`.
 Keep that key on a trusted server; do not embed it in frontend code.

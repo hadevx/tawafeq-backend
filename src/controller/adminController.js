@@ -1,7 +1,7 @@
 const Post = require('../models/Post');
 const Report = require('../models/Report');
 const Comment = require('../models/Comment');
-const { isValidPostId } = require('../utils/validation');
+const { isValidCommentId, isValidPostId } = require('../utils/validation');
 
 async function listReports(req, res, next) {
   try {
@@ -49,4 +49,22 @@ async function deletePost(req, res, next) {
   }
 }
 
-module.exports = { deletePost, listReports };
+async function deleteComment(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidCommentId(id)) {
+      return res.status(400).json({ error: 'invalid_comment_id' });
+    }
+
+    const comment = await Comment.findByIdAndDelete(id);
+    if (!comment) {
+      return res.status(404).json({ error: 'comment_not_found' });
+    }
+
+    return res.status(204).end();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { deleteComment, deletePost, listReports };
