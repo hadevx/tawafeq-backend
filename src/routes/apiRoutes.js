@@ -41,6 +41,7 @@ router.delete('/admin/posts/:id', requireAdmin, adminController.deletePost);
 router.put('/admin/posts/:id/pin', requireAdmin, adminController.updatePostPin);
 router.put('/admin/posts/:id/verification', requireAdmin, adminController.updatePostVerification);
 router.put('/admin/posts/:id/comments', requireAdmin, adminController.updatePostComments);
+router.put('/admin/posts/:id/strikethrough', requireAdmin, adminController.togglePostStrikethrough);
 router.delete('/admin/comments/:id', requireAdmin, adminController.deleteComment);
 router.put('/admin/posts/:id/avatar', requireAdmin, adminController.updatePostAvatar);
 

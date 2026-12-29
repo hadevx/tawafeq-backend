@@ -1,5 +1,13 @@
 const mongoose = require('mongoose');
 
+const struckRangeSchema = new mongoose.Schema(
+  {
+    start: { type: Number, required: true, min: 0 },
+    end: { type: Number, required: true, min: 1 },
+  },
+  { _id: false }
+);
+
 const postSchema = new mongoose.Schema(
   {
     text: {
@@ -8,6 +16,10 @@ const postSchema = new mongoose.Schema(
       minlength: 3,
       maxlength: 1000,
       trim: true,
+    },
+    struckRanges: {
+      type: [struckRangeSchema],
+      default: [],
     },
     name: {
       type: String,

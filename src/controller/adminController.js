@@ -183,6 +183,73 @@ async function updatePostComments(req, res, next) {
   }
 }
 
+async function togglePostStrikethrough(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { start, end } = req.body || {};
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start) {
+      return res.status(400).json({ error: 'invalid_strikethrough_range' });
+    }
+
+    const post = await Post.findById(id);
+    if (!post) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+    if (end > post.text.length) {
+      return res.status(400).json({ error: 'invalid_strikethrough_range' });
+    }
+
+    const currentRanges = (post.struckRanges || []).map(({ start: rangeStart, end: rangeEnd }) => ({
+      start: rangeStart,
+      end: rangeEnd,
+    }));
+    const overlapsExistingRange = currentRanges.some(
+      (range) => start < range.end && end > range.start
+    );
+    let struckRanges;
+
+    if (overlapsExistingRange) {
+      struckRanges = currentRanges.flatMap((range) => {
+        if (start >= range.end || end <= range.start) {
+          return [range];
+        }
+
+        return [
+          ...(range.start < start ? [{ start: range.start, end: start }] : []),
+          ...(range.end > end ? [{ start: end, end: range.end }] : []),
+        ];
+      });
+    } else {
+      struckRanges = [...currentRanges, { start, end }]
+        .sort((first, second) => first.start - second.start)
+        .reduce((merged, range) => {
+          const previous = merged[merged.length - 1];
+          if (previous && range.start <= previous.end) {
+            previous.end = Math.max(previous.end, range.end);
+          } else {
+            merged.push({ ...range });
+          }
+          return merged;
+        }, []);
+    }
+
+    post.struckRanges = struckRanges;
+    await post.save();
+    return res.json({
+      struckRanges: post.struckRanges.map(({ start: rangeStart, end: rangeEnd }) => ({
+        start: rangeStart,
+        end: rangeEnd,
+      })),
+      isStruck: !overlapsExistingRange,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   deleteComment,
   deletePost,
@@ -191,4 +258,5 @@ module.exports = {
   updatePostComments,
   updatePostPin,
   updatePostVerification,
+  togglePostStrikethrough,
 };

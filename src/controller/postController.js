@@ -36,9 +36,10 @@ async function listPosts(req, res, next) {
     );
 
     return res.json({
-      posts: posts.map(({ _id, text, name, avatarId, anonymousNumber, createdAt, likes, dislikes, avatarStyle, isPinned, isVerified, commentsClosed }) => ({
+      posts: posts.map(({ _id, text, struckRanges, name, avatarId, anonymousNumber, createdAt, likes, dislikes, avatarStyle, isPinned, isVerified, commentsClosed }) => ({
         id: _id.toString(),
         text,
+        struckRanges: struckRanges || [],
         name,
         avatarId: avatarId || '',
         anonymousNumber,
@@ -92,6 +93,7 @@ async function createPost(req, res, next) {
       post: {
         id: post.id,
         text: post.text,
+        struckRanges: post.struckRanges || [],
         name: post.name,
         avatarId: post.avatarId || '',
         anonymousNumber: post.anonymousNumber,
@@ -127,6 +129,7 @@ async function getPost(req, res, next) {
       post: {
         id: post._id.toString(),
         text: post.text,
+        struckRanges: post.struckRanges || [],
         name: post.name,
         avatarId: post.avatarId || '',
         anonymousNumber: post.anonymousNumber,
