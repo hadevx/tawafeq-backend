@@ -154,11 +154,41 @@ async function updatePostVerification(req, res, next) {
   }
 }
 
+async function updatePostComments(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { commentsClosed } = req.body || {};
+    if (!isValidPostId(id)) {
+      return res.status(400).json({ error: 'invalid_post_id' });
+    }
+    if (typeof commentsClosed !== 'boolean') {
+      return res.status(400).json({ error: 'invalid_comments_state' });
+    }
+
+    const post = await Post.findByIdAndUpdate(
+      id,
+      { $set: { commentsClosed } },
+      { new: true, runValidators: true }
+    )
+      .select('commentsClosed')
+      .lean();
+
+    if (!post) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    return res.json({ commentsClosed: post.commentsClosed });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   deleteComment,
   deletePost,
   listReports,
   updatePostAvatar,
+  updatePostComments,
   updatePostPin,
   updatePostVerification,
 };

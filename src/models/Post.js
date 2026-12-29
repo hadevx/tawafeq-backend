@@ -33,6 +33,10 @@ const postSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    commentsClosed: {
+      type: Boolean,
+      default: false,
+    },
     likes: {
       type: Number,
       min: 0,

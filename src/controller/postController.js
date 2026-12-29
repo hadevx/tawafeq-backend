@@ -34,7 +34,7 @@ async function listPosts(req, res, next) {
     );
 
     return res.json({
-      posts: posts.map(({ _id, text, name, avatarId, createdAt, likes, dislikes, avatarStyle, isPinned, isVerified }) => ({
+      posts: posts.map(({ _id, text, name, avatarId, createdAt, likes, dislikes, avatarStyle, isPinned, isVerified, commentsClosed }) => ({
         id: _id.toString(),
         text,
         name,
@@ -46,6 +46,7 @@ async function listPosts(req, res, next) {
         avatarStyle: avatarStyle || 'default',
         isPinned: isPinned || false,
         isVerified: isVerified || false,
+        commentsClosed: commentsClosed || false,
       })),
     });
   } catch (error) {
@@ -86,6 +87,7 @@ async function createPost(req, res, next) {
         avatarStyle: post.avatarStyle,
         isPinned: post.isPinned || false,
         isVerified: post.isVerified || false,
+        commentsClosed: post.commentsClosed || false,
       },
     });
   } catch (error) {
@@ -119,6 +121,7 @@ async function getPost(req, res, next) {
         avatarStyle: post.avatarStyle || 'default',
         isPinned: post.isPinned || false,
         isVerified: post.isVerified || false,
+        commentsClosed: post.commentsClosed || false,
       },
     });
   } catch (error) {
@@ -252,9 +255,12 @@ async function createComment(req, res, next) {
       return res.status(400).json({ error: 'contact_details_not_allowed' });
     }
 
-    const postExists = await Post.exists({ _id: id });
-    if (!postExists) {
+    const post = await Post.findById(id).select('commentsClosed').lean();
+    if (!post) {
       return res.status(404).json({ error: 'post_not_found' });
+    }
+    if (post.commentsClosed) {
+      return res.status(403).json({ error: 'comments_closed' });
     }
 
     const comment = await Comment.create({ postId: id, text, name, avatarId });
